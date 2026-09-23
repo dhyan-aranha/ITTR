@@ -2,6 +2,8 @@ import unittest
 import string
 import re
 
+# Code from Stefan Schulz's PyRes project. 
+
 class Ident:
     """
     Class for generating distinct named objects.

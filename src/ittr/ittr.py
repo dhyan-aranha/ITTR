@@ -1,4 +1,4 @@
-from .lexer import Lexer, Token
+from ittr.lexer import Lexer, Token
 import torch
 import logging
 

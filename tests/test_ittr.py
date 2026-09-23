@@ -130,9 +130,7 @@ def test_batched_substitution_isolates_identical_variables_across_chunks_for_fac
     `apply_sigma` does not collapse distinct branch bindings to the first match.
     """
     f_unify_L = "cnf(c1, axiom, solo(X, Y) | solo(X, Y) | solo(X, Y))."
-    f_unify_R = (
-        "cnf(c2, axiom, solo(coltrane, miles) | solo(monk, mingus) | solo(jazz(evans, bird), dizzy))."
-    )
+    f_unify_R = "cnf(c2, axiom, solo(coltrane, miles) | solo(monk, mingus) | solo(jazz(evans, bird), dizzy))."
     f_remainders = "cnf(rem, axiom, rhythm(X, Y) | rhythm(X, Y) | rhythm(X, Y))."
 
     Left, _, _ = make_ittr(f_unify_L)

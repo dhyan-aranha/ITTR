@@ -692,6 +692,8 @@ def process_clause_batched(batch_size, clause_set, vocab, bypass_size=None):
             
     fact_S, fact_T, f_idx1, _ = batched_collect_fact_subs(given_idx, clause_set)
     if fact_S is not None:
+
+        
         global_shift = compute_shift(clause_set.lits)
         succ, Sigma_F, pair_stride = compute_substitution_forest(fact_S, fact_T, global_shift, is_factoring=True)
 
