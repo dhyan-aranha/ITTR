@@ -1,4 +1,4 @@
-from ittr.lexer import Lexer, Token
+from pyres.lexer import Lexer, Token
 import torch
 import logging
 
@@ -79,16 +79,23 @@ def parse_clause(lexer):
 
     literals = []
     polarities = []
-
-    node, pol = parse_literal(lexer)
-    literals.append(node)
-    polarities.append(pol)
-
-    while lexer.Look().type == Token.Or:
-        lexer.AcceptTok(Token.Or)
-        node, pol = parse_literal(lexer)
-        literals.append(node)
-        polarities.append(pol)
+    
+    if lexer.TestTok(Token.OpenPar):
+      lexer.AcceptTok(Token.OpenPar)
+      literals_, polarities_ = parse_clause(lexer)
+      literals += literals_
+      polarities += polarities_
+      lexer.AcceptTok(Token.ClosePar)
+    else:
+      node, pol = parse_literal(lexer)
+      literals.append(node)
+      polarities.append(pol)
+    
+    if lexer.TestTok(Token.Or):
+      lexer.AcceptTok(Token.Or)
+      literals_, polarities_ = parse_clause(lexer)
+      literals += literals_
+      polarities += polarities_
 
     return literals, polarities
 

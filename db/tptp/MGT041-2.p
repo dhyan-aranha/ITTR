@@ -1,4 +1,3 @@
-
 %--------------------------------------------------------------------------
 % File     : MGT041-2 : TPTP v9.3.1. Released v2.4.0.
 % Domain   : Management (Organisation Theory)
@@ -26,6 +25,10 @@
 
 % Comments : Created with tptp2X -f tptp -t clausify:otter MGT041+2.p
 %--------------------------------------------------------------------------
+cnf(mp_not_high_and_low_1,axiom,
+    ~ number_of_routines(A,B,low)
+    | (~ number_of_routines(A,B,high) | number_of_routines(A,B,low)) | number_of_routines(X,Y,high) ).
+
 cnf(mp_not_high_and_low_1,axiom,
     ( ~ number_of_routines(A,B,low)
     | ~ number_of_routines(A,B,high) ) ).

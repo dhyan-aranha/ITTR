@@ -1,7 +1,7 @@
 import logging
 import torch
 
-from ittr.lexer import Lexer
+from pyres.lexer import Lexer
 from ittr.ittr import (
     apply_sigma, 
     get_chunk_sizes, 
@@ -682,7 +682,7 @@ def process_clause_batched (batch_size, clause_set, vocab, counter, bypass_size=
         unproc_clauses = ~clause_set.status.bool()
         empty_mask = clause_set.clause_sizes == 0
         if empty_mask.any():
-            empty_idx = torch.nonzero(empty_mask).item()
+            empty_idx = torch.nonzero(empty_mask)[0].item()
             print("\n" + "=" * 40)
             print(f"Contradiction derived at Clause {empty_idx}")
             print("=" * 40)
@@ -722,7 +722,8 @@ def process_clause_batched (batch_size, clause_set, vocab, counter, bypass_size=
                 if new_fact_set.num_clauses > 0:
                     start_idx = clause_set.num_clauses
                     clause_set = ClauseSet.concat(clause_set, new_fact_set)
-                    
+    
+    node_to_clause = clause_set.node_to_clause_map()
     # Resolution
     if __debug__:
         if logger.isEnabledFor(logging.DEBUG):
@@ -771,8 +772,6 @@ def process_clause_batched (batch_size, clause_set, vocab, counter, bypass_size=
     return clause_set
 
 def saturate_batched(batch_size, clause_set, vocab, bypass_size=None, steps=1000):
-
-
     anti_idx = extract_given_clauses(clause_set, clause_set.clause_sizes.size(0), invert=True)
     if anti_idx is not None:
         clause_set.status[anti_idx] = ClauseSet.PROCESSED
@@ -780,7 +779,7 @@ def saturate_batched(batch_size, clause_set, vocab, bypass_size=None, steps=1000
     log_first_clauses(10, clause_set, vocab)
     
     step_counter = 0
-
+    
     while True:
         res = process_clause_batched (batch_size, clause_set, vocab, step_counter, bypass_size=bypass_size)
         step_counter += 1
@@ -809,9 +808,3 @@ def saturate_batched(batch_size, clause_set, vocab, bypass_size=None, steps=1000
                     if logger.isEnabledFor(logging.INFO):
                         logger.info(f"\nCompleted: Contradiction derived and appended in {step_counter} steps.")
                 return clause_set
-
-
-
-
-
-

@@ -10,7 +10,14 @@ import logging
 import sys
 from pathlib import Path
 
-from ittr.lexer import Lexer
+# For now, we are reusing PyRes' code in a very hacky way.
+# Ugly temporary fix for PyRes self-imports resolution:
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pyres"))
+
+from pyres.lexer import Lexer
+from pyres.signature import Signature
+from pyres.eqaxioms import generateEquivAxioms, generateCompatAxioms
+
 from ittr.ittr import(
     concat_ittr,
     Vocab,
@@ -24,8 +31,33 @@ from ittr.saturation import (
 )
 
 # Set level to logging.DEBUG or logging.INFO for more fine-grained output.  
-logging.basicConfig(level=logging.WARNING)
+logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+def add_to_signature(n,sig):
+    """
+    Add the symbols in a Node tree to sig.
+    """
+    sig.addPred(n.symbol, len(n.children))
+
+    def visit(x):
+        if not x.symbol[0].isupper():
+          sig.addFun(x.symbol, len(x.children))
+        for y in x.children:
+            visit(y)
+
+    for x in n.children:
+        visit(x)
+
+def add_tptp_line(line, all_ittrs, clause_sizes, all_pols, vocab, sig):
+    lexer = Lexer(line.strip())
+    lits, pols = parse_tptp_cnf(lexer)
+    for n in lits:
+        add_to_signature(n,sig)
+    tensor_data = flatten_to_tensor(lits, vocab)
+    all_ittrs.append(ITTR(tensor_data))
+    clause_sizes.append(len(lits))
+    all_pols.extend(pols)
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.WARNING, format="%(message)s")
@@ -35,20 +67,30 @@ if __name__ == "__main__":
     logger.info(f"Running on device: {device}")
     
     # Note here we add axioms about equality by hand.
-    tptp_formulas = [s.strip() + "." for s in Path(sys.argv[1]).read_text().split(".") if s.strip()]
+    tptp_contents = Path(sys.argv[1]).read_text()
+    tptp_formulas = [
+        cnf.strip() + "."
+        for cnf in "\n".join(
+            line for line in tptp_contents.splitlines()
+            if not line.startswith("%")
+        ).split(".")
+        if cnf.strip().startswith("cnf(")
+    ]
     
-    vocab = Vocab()
     all_ittrs, clause_sizes, all_pols = [], [], []
+    vocab = Vocab()
+    sig = Signature()
     
     # Convert to input strings into ITTR then convert the ITTR into ClauseSet
     for line in tptp_formulas:
-        lexer = Lexer(line.strip())
-        lits, pols = parse_tptp_cnf(lexer)
-        tensor_data = flatten_to_tensor(lits, vocab)
-        all_ittrs.append(ITTR(tensor_data))
-        clause_sizes.append(len(lits))
-        all_pols.extend(pols)
-
+        add_tptp_line(line, all_ittrs, clause_sizes, all_pols, vocab, sig)
+    
+    if sig.isPred("="):
+        res = generateEquivAxioms()
+        res.extend(generateCompatAxioms(sig))
+        for line in res:
+            add_tptp_line(str(line), all_ittrs, clause_sizes, all_pols, vocab, sig)
+    
     clauses_ittr = all_ittrs[0]
     for ittr in all_ittrs[1:]:
         clauses_ittr = concat_ittr(clauses_ittr, ittr)
