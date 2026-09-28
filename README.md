@@ -1,5 +1,5 @@
 
-Contributors (in alphabetical order): Dhyan Aranha, Jérémie Marquès, and Carlos Simpson
+# Contributors (in alphabetical order): **Dhyan Aranha, Jérémie Marquès, and Carlos Simpson**
 
 # ITTR
 Insertable Tensor Representations. This Repo contains two main files:
