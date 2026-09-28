@@ -1,8 +1,8 @@
 import logging
 import torch
 
-from .lexer import Lexer
-from .ittr import (
+from ittr.lexer import Lexer
+from ittr.ittr import (
     apply_sigma, 
     get_chunk_sizes, 
     compute_shift, 
@@ -666,25 +666,27 @@ def build_new_res_clauses(clause_set, r_g_lits, r_p_lits, succ, Sigma_R, pair_st
         history_rules=history_rules
     )
 
-
-
-def process_clause_batched(batch_size, clause_set, vocab, bypass_size=None):
+# It could be interesting to play with the counter parameter, which specifies after how many
+# iterations we check for the empty clause. 
+def process_clause_batched (batch_size, clause_set, vocab, counter, bypass_size=None):
     
     given_idx = extract_given_clauses(clause_set, batch_size)
 
     if given_idx is None:
         return False
     
+    if counter % 32 == 0:
+        unproc_clauses = ~clause_set.status
+        empty_mask = clause_set.clause_sizes [unproc_clauses] == 0
+        if empty_mask.any():
+            empty_idx = empty_mask[0].item()
+            print("\n" + "=" * 40)
+            print(f"Contradiction derived at Clause {empty_idx}")
+            print("=" * 40)
+            print_proof_trace(clause_set, empty_idx, vocab)
+            return True
 
-    empty_mask = clause_set.clause_sizes[given_idx] == 0
-    if empty_mask.any():
-        empty_idx = given_idx[empty_mask][0].item()
-        print("\n" + "=" * 40)
-        print(f"Contradiction derived at Clause {empty_idx}")
-        print("=" * 40)
-        print_proof_trace(clause_set, empty_idx, vocab)
-        return True
-
+    node_to_clause = clause_set.node_to_clause_map()
     # Factorization
     if __debug__:
         if logger.isEnabledFor(logging.DEBUG):
@@ -692,9 +694,13 @@ def process_clause_batched(batch_size, clause_set, vocab, bypass_size=None):
             
     fact_S, fact_T, f_idx1, _ = batched_collect_fact_subs(given_idx, clause_set)
     if fact_S is not None:
-
         
-        global_shift = compute_shift(clause_set.lits)
+        # Compute the shift
+        given_node_mask = torch.isin(node_to_clause, given_idx)
+        min_var = clause_set.lits.T[given_node_mask, 2].min()
+        global_shift = torch.clamp(-min_var, min = 0) + 1
+
+
         succ, Sigma_F, pair_stride = compute_substitution_forest(fact_S, fact_T, global_shift, is_factoring=True)
 
         if succ.any():
@@ -714,17 +720,6 @@ def process_clause_batched(batch_size, clause_set, vocab, bypass_size=None):
                     start_idx = clause_set.num_clauses
                     clause_set = ClauseSet.concat(clause_set, new_fact_set)
                     
-                    # Check for contradiction on the newly appended clauses
-                    empty_mask = new_fact_set.clause_sizes == 0
-                    if empty_mask.any():
-                        empty_idx = start_idx + torch.nonzero(empty_mask)[0].item()
-                        print("\n" + "=" * 40)
-                        print(f"Contradiction derived at Clause {empty_idx}")
-                        print("=" * 40)
-                        print_proof_trace(clause_set, empty_idx, vocab)
-                        
-                        return clause_set
-
     # Resolution
     if __debug__:
         if logger.isEnabledFor(logging.DEBUG):
@@ -733,7 +728,14 @@ def process_clause_batched(batch_size, clause_set, vocab, bypass_size=None):
     
     res_L, res_R, r_g_lits, r_p_lits = batched_collect_res_subs(given_idx, clause_set)
     if res_L is not None:
-        global_shift = compute_shift(clause_set.lits)
+
+        # Compute the shift
+        processed_idx = torch.nonzero(clause_set.status == ClauseSet.PROCESSED).squeeze(-1)
+        active_idx = torch.cat([given_idx, processed_idx])
+        active_node_mask = torch.isin(node_to_clause, active_idx)
+        min_var = clause_set.lits.T[active_node_mask, 2].min()
+        global_shift = torch.clamp( -min_var, min = 0) + 1
+
         succ, Sigma_R, pair_stride = compute_substitution_forest(res_L, res_R, global_shift, is_factoring=False)
 
         if succ.any():
@@ -753,16 +755,6 @@ def process_clause_batched(batch_size, clause_set, vocab, bypass_size=None):
                     start_idx = clause_set.num_clauses
                     clause_set = ClauseSet.concat(clause_set, new_clause)
                     
-                    # Check for contradiction on the newly appended clauses
-                    empty_mask = new_clause.clause_sizes == 0
-                    if empty_mask.any():
-                        empty_idx = start_idx + torch.nonzero(empty_mask)[0].item()
-                        print("\n" + "=" * 40)
-                        print(f"Contradiction derived at Clause {empty_idx}")
-                        print("=" * 40)
-                        print_proof_trace(clause_set, empty_idx, vocab)
-                        
-                        return clause_set
 
     clause_set.status[given_idx] = ClauseSet.PROCESSED
     
@@ -787,7 +779,7 @@ def saturate_batched(batch_size, clause_set, vocab, bypass_size=None, steps=1000
     step_counter = 0
 
     while True:
-        res = process_clause_batched(batch_size, clause_set, vocab, bypass_size=bypass_size)
+        res = process_clause_batched (batch_size, clause_set, vocab, step_counter, bypass_size=bypass_size)
         step_counter += 1
 
         if res is True:
