@@ -7,6 +7,9 @@
 
 import torch
 import logging
+import sys
+from pathlib import Path
+
 from ittr.lexer import Lexer
 from ittr.ittr import(
     concat_ittr,
@@ -30,27 +33,13 @@ if __name__ == "__main__":
     # automatically choose GPU if available
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     logger.info(f"Running on device: {device}")
-
-    # Note here we add axioms about equality by hand. 
-    tptp_formulas = [
-                  "cnf(eL,axiom,~eq(X, Y)|look(X)).",
-                  "cnf(e2,axiom,~eq(X, Y)|eq(Y, X)).",
-                  "cnf(e3,axiom,~eq(X, Y)| ~eq(Y,Z)| eq(X,Z)).",
-                  "cnf(i1,axiom,~look(m(X,Z)) | ~eq(X,Y)| eq(m(X,Z),m(Y,Z) ) ).",
-                  "cnf(i2,axiom,~look(m(X,Y)) | ~eq(Y,Z)| eq(m(X,Y),m(X,Z) ) ).",
-                  "cnf(aa1,axiom,~look(m(m(X,Y),Z)) | eq(m(m(X,Y),Z), m(Y,m(Z,X)))).",
-                  "cnf(aab1,axiom,~look(m(Y,m(Z,X))) | look(m(m(X,Y),Z))).",
-                  "cnf(lm1,axiom,~look(m(X,Y)) |look(X) ).",
-                  "cnf(lm2,axiom,~look(m(X,Y)) |look(Y) ).",
-                  "cnf(l_conj,axiom,look(m(m(a, b),m(c,d))) ).",
-                  "cnf(aa,negated_conjecture,~eq(m(m(a, b),m(c,d)), m(m(b, a), m(d, c))))."]
     
-                  
+    # Note here we add axioms about equality by hand.
+    tptp_formulas = [s.strip() + "." for s in Path(sys.argv[1]).read_text().split(".") if s.strip()]
     
-
     vocab = Vocab()
     all_ittrs, clause_sizes, all_pols = [], [], []
-
+    
     # Convert to input strings into ITTR then convert the ITTR into ClauseSet
     for line in tptp_formulas:
         lexer = Lexer(line.strip())
