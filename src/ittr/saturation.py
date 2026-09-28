@@ -441,6 +441,8 @@ def print_proof_trace(clause_set, target_clause_idx, vocab):
     """
     Recursively walks back through the PyTorch history tensors to print the derivation.
     """
+    
+    print(target_clause_idx)
 
     parents_cpu = clause_set.history_parents.cpu()
     rules_cpu = clause_set.history_rules.cpu()
@@ -675,11 +677,12 @@ def process_clause_batched (batch_size, clause_set, vocab, counter, bypass_size=
     if given_idx is None:
         return False
     
-    if counter % 32 == 0:
-        unproc_clauses = ~clause_set.status
-        empty_mask = clause_set.clause_sizes [unproc_clauses] == 0
+    if counter % 1 == 0:
+        start_idx = clause_set.num_clauses
+        unproc_clauses = ~clause_set.status.bool()
+        empty_mask = clause_set.clause_sizes == 0
         if empty_mask.any():
-            empty_idx = empty_mask[0].item()
+            empty_idx = torch.nonzero(empty_mask).item()
             print("\n" + "=" * 40)
             print(f"Contradiction derived at Clause {empty_idx}")
             print("=" * 40)
@@ -781,7 +784,7 @@ def saturate_batched(batch_size, clause_set, vocab, bypass_size=None, steps=1000
     while True:
         res = process_clause_batched (batch_size, clause_set, vocab, step_counter, bypass_size=bypass_size)
         step_counter += 1
-
+        
         if res is True:
             if __debug__:
                 if logger.isEnabledFor(logging.INFO):
@@ -801,7 +804,7 @@ def saturate_batched(batch_size, clause_set, vocab, bypass_size=None, steps=1000
             return clause_set  
         else:
             clause_set = res
-            if (clause_set.clause_sizes == 0).any():
+            if False and (clause_set.clause_sizes == 0).any():
                 if __debug__:
                     if logger.isEnabledFor(logging.INFO):
                         logger.info(f"\nCompleted: Contradiction derived and appended in {step_counter} steps.")

@@ -25,7 +25,6 @@ logging.basicConfig(level=logging.WARNING)
 logger = logging.getLogger(__name__)
 
 if __name__ == "__main__":
-
     logging.basicConfig(level=logging.WARNING, format="%(message)s")
 
     # automatically choose GPU if available
@@ -81,11 +80,3 @@ if __name__ == "__main__":
     # Run batched saturation. bypass_size further filters the unprocessed pool, 
     # this may destroy completeness you can set it to none if this bothers you. 
     saturate_batched(32, Context, vocab, bypass_size=500, steps=500)
-
-
-
-
-
-
-
-
