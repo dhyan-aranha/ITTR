@@ -24,8 +24,94 @@
 % Comments :
 %--------------------------------------------------------------------------
 %----Include axioms of propositional logic
-include('Axioms/LCL004-0.ax').
-include('Axioms/LCL004-1.ax').
+
+%------------------------------------------------------------------------------
+% File     : LCL004-0 : TPTP v9.3.1. Released v2.3.0.
+% Domain   : Logic Calculi (Propositional)
+% Axioms   : Propositional logic deduction
+% Version  : [WR27] axioms.
+% English  :
+
+% Refs     : [WR27]  Whitehead & Russell (1927), Principia Mathematica
+% Source   : [WR27]
+% Names    :
+
+% Status   : Satisfiable
+% Syntax   : Number of clauses     :    8 (   6 unt;   0 nHn;   2 RR)
+%            Number of literals    :   11 (   1 equ;   3 neg)
+%            Maximal clause size   :    3 (   1 avg)
+%            Maximal term depth    :    4 (   2 avg)
+%            Number of predicates  :    3 (   2 usr;   0 prp; 1-2 aty)
+%            Number of functors    :    3 (   3 usr;   0 con; 1-2 aty)
+%            Number of variables   :   16 (   1 sgn)
+% SPC      : CNF_SAT_RFO_EQU_NUE
+
+% Comments : This axiomatization follows [WR27], allowing full detachment
+%            but no chaining (which is a dependant theorem). Compare with
+%            LCL003-0.ax.
+%------------------------------------------------------------------------------
+cnf(axiom_1_2,axiom,
+    axiom(implies(or(A,A),A)) ).
+
+cnf(axiom_1_3,axiom,
+    axiom(implies(A,or(B,A))) ).
+
+cnf(axiom_1_4,axiom,
+    axiom(implies(or(A,B),or(B,A))) ).
+
+cnf(axiom_1_5,axiom,
+    axiom(implies(or(A,or(B,C)),or(B,or(A,C)))) ).
+
+cnf(axiom_1_6,axiom,
+    axiom(implies(implies(A,B),implies(or(C,A),or(C,B)))) ).
+
+cnf(implies_definition,axiom,
+    implies(X,Y) = or(not(X),Y) ).
+
+cnf(rule_1,axiom,
+    ( theorem(X)
+    | ~ axiom(X) ) ).
+
+cnf(rule_2,axiom,
+    ( theorem(X)
+    | ~ theorem(implies(Y,X))
+    | ~ theorem(Y) ) ).
+
+% input_clause(rule_3,axiom,
+%     [++theorem(implies(X,Z)),
+%      --theorem(implies(X,Y)),
+%      --theorem(implies(Y,Z))]).
+%------------------------------------------------------------------------------
+
+
+%--------------------------------------------------------------------------
+% File     : LCL004-1 : TPTP v9.3.1. Released v2.3.0.
+% Domain   : Logic Calculi (Propositional)
+% Axioms   : Propositional logic deduction axioms for AND
+% Version  : [WR27] axioms.
+% English  :
+
+% Refs     : [WR27]  Whitehead & Russell (1927), Principia Mathematica
+% Source   : [WR27]
+% Names    :
+
+% Status   : Satisfiable
+% Syntax   : Number of clauses     :    1 (   1 unt;   0 nHn;   0 RR)
+%            Number of literals    :    1 (   1 equ;   0 neg)
+%            Maximal clause size   :    1 (   1 avg)
+%            Maximal term depth    :    4 (   2 avg)
+%            Number of predicates  :    1 (   0 usr;   0 prp; 2-2 aty)
+%            Number of functors    :    3 (   3 usr;   0 con; 1-2 aty)
+%            Number of variables   :    2 (   0 sgn)
+% SPC      : CNF_SAT_RFO_PEQ_UEQ
+
+% Comments : Requires LCL004-0.ax
+%--------------------------------------------------------------------------
+cnf(and_defn,axiom,
+    and(P,Q) = not(or(not(P),not(Q))) ).
+
+%--------------------------------------------------------------------------
+
 %--------------------------------------------------------------------------
 cnf(prove_this,negated_conjecture,
     ~ theorem(implies(and(p,implies(p,q)),q)) ).
