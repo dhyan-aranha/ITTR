@@ -199,6 +199,11 @@ class ClauseSet:
         )
 
         sub_clause_set.status = self.status[subset_boolean]
+        
+        sub_clause_set.CLAUSE_SIZE_BOUND = self.CLAUSE_SIZE_BOUND
+        sub_clause_set.LITERAL_SIZE_BOUND = self.LITERAL_SIZE_BOUND
+        sub_clause_set.VARIABLE_BOUND = self.VARIABLE_BOUND
+        
         return sub_clause_set
 
     def get_filter(self):
@@ -226,6 +231,9 @@ class ClauseSet:
             history_rules=torch.cat([set_A.history_rules, set_B.history_rules], dim=0)
         )
         merged.status = torch.cat([set_A.status, set_B.status])
+        merged.CLAUSE_SIZE_BOUND = set_A.CLAUSE_SIZE_BOUND
+        merged.LITERAL_SIZE_BOUND = set_A.LITERAL_SIZE_BOUND
+        merged.VARIABLE_BOUND = set_A.VARIABLE_BOUND
         return merged
 
 
@@ -442,8 +450,6 @@ def print_proof_trace(clause_set, target_clause_idx, vocab):
     Recursively walks back through the PyTorch history tensors to print the derivation.
     """
     
-    print(target_clause_idx)
-
     parents_cpu = clause_set.history_parents.cpu()
     rules_cpu = clause_set.history_rules.cpu()
     visited = set()
@@ -547,13 +553,19 @@ def build_new_fact_clause(clause_set, f_lits, succ, Sigma_R, pair_stride, global
     history_parents = torch.stack([f_1_clause, torch.full_like(f_1_clause, -1)], dim=1)
     history_rules = torch.full((N,), ClauseSet.RULE_FACTORING, dtype=torch.uint8, device=clause_set.device)
 
-    return ClauseSet(
+    ctx = ClauseSet(
         final_ittr, 
         sizes_G - 1, 
         clause_set.polarity[flat_kept],
         history_parents=history_parents,
         history_rules=history_rules
     )
+    
+    ctx.CLAUSE_SIZE_BOUND = clause_set.CLAUSE_SIZE_BOUND
+    ctx.LITERAL_SIZE_BOUND = clause_set.LITERAL_SIZE_BOUND
+    ctx.VARIABLE_BOUND = clause_set.VARIABLE_BOUND
+    
+    return ctx
 
 def batched_collect_res_subs(given_clauses, clause_set):
     lit_to_clause = clause_set.literal_to_clause_map()
@@ -660,13 +672,19 @@ def build_new_res_clauses(clause_set, r_g_lits, r_p_lits, succ, Sigma_R, pair_st
     history_parents = torch.stack([g_clause, p_clauses], dim=1)
     history_rules = torch.full((N,), ClauseSet.RULE_RESOLUTION, dtype=torch.uint8, device=clause_set.device)
     
-    return ClauseSet(
+    ctx = ClauseSet(
         final_ittr, 
         sizes_G + sizes_P - 2, 
         clause_set.polarity[flat_kept],
         history_parents=history_parents,
         history_rules=history_rules
     )
+    
+    ctx.CLAUSE_SIZE_BOUND = clause_set.CLAUSE_SIZE_BOUND
+    ctx.LITERAL_SIZE_BOUND = clause_set.LITERAL_SIZE_BOUND
+    ctx.VARIABLE_BOUND = clause_set.VARIABLE_BOUND
+    
+    return ctx
 
 # It could be interesting to play with the counter parameter, which specifies after how many
 # iterations we check for the empty clause. 
@@ -694,7 +712,7 @@ def process_clause_batched (batch_size, clause_set, vocab, counter, bypass_size=
     if __debug__:
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(f"factorize {clause_set.lits.T.size(0)}")
-            
+    
     fact_S, fact_T, f_idx1, _ = batched_collect_fact_subs(given_idx, clause_set)
     if fact_S is not None:
         

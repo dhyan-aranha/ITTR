@@ -30,7 +30,7 @@ from ittr.saturation import (
     saturate_batched,
 )
 
-# Set level to logging.DEBUG or logging.INFO for more fine-grained output.
+# Level options: logging.WARNING, logging.INFO, logging.DEBUG.
 logging.basicConfig(level=logging.WARNING)
 logger = logging.getLogger(__name__)
 
@@ -60,6 +60,8 @@ def add_tptp_line(line, all_ittrs, clause_sizes, all_pols, vocab, sig):
     all_pols.extend(pols)
 
 if __name__ == "__main__":
+    print("WARNING!! This prover assumes the domain could be empty (unlike Vampire).")
+    
     logging.basicConfig(level=logging.WARNING, format="%(message)s")
 
     # automatically choose GPU if available
