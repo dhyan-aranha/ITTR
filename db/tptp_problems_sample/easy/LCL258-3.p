@@ -1,0 +1,90 @@
+
+%--------------------------------------------------------------------------
+% File     : LCL258-3 : TPTP v9.3.1. Released v2.3.0.
+% Domain   : Logic Calculi (Propositional)
+% Problem  : Principia Mathematica 2.27
+% Version  : [WR27] axioms.
+% English  :
+
+% Refs     : [WR27]  Whitehead & Russell (1927), Principia Mathematica
+% Source   : [WR27]
+% Names    : Problem 2.27 [WR27]
+
+% Status   : Unsatisfiable
+% Rating   : 0.00 v7.0.0, 0.14 v6.3.0, 0.17 v6.2.0, 0.00 v6.0.0, 0.11 v5.5.0, 0.06 v5.4.0, 0.07 v5.3.0, 0.17 v5.2.0, 0.12 v5.1.0, 0.14 v4.1.0, 0.22 v4.0.1, 0.00 v3.3.0, 0.14 v3.2.0, 0.00 v2.3.0
+% Syntax   : Number of clauses     :    9 (   7 unt;   0 nHn;   3 RR)
+%            Number of literals    :   12 (   1 equ;   4 neg)
+%            Maximal clause size   :    3 (   1 avg)
+%            Maximal term depth    :    4 (   2 avg)
+%            Number of predicates  :    3 (   2 usr;   0 prp; 1-2 aty)
+%            Number of functors    :    5 (   5 usr;   2 con; 0-2 aty)
+%            Number of variables   :   16 (   1 sgn)
+% SPC      : CNF_UNS_RFO_SEQ_HRN
+
+% Comments :
+%--------------------------------------------------------------------------
+%----Include axioms of propositional logic
+
+%------------------------------------------------------------------------------
+% File     : LCL004-0 : TPTP v9.3.1. Released v2.3.0.
+% Domain   : Logic Calculi (Propositional)
+% Axioms   : Propositional logic deduction
+% Version  : [WR27] axioms.
+% English  :
+
+% Refs     : [WR27]  Whitehead & Russell (1927), Principia Mathematica
+% Source   : [WR27]
+% Names    :
+
+% Status   : Satisfiable
+% Syntax   : Number of clauses     :    8 (   6 unt;   0 nHn;   2 RR)
+%            Number of literals    :   11 (   1 equ;   3 neg)
+%            Maximal clause size   :    3 (   1 avg)
+%            Maximal term depth    :    4 (   2 avg)
+%            Number of predicates  :    3 (   2 usr;   0 prp; 1-2 aty)
+%            Number of functors    :    3 (   3 usr;   0 con; 1-2 aty)
+%            Number of variables   :   16 (   1 sgn)
+% SPC      : CNF_SAT_RFO_EQU_NUE
+
+% Comments : This axiomatization follows [WR27], allowing full detachment
+%            but no chaining (which is a dependant theorem). Compare with
+%            LCL003-0.ax.
+%------------------------------------------------------------------------------
+cnf(axiom_1_2,axiom,
+    axiom(implies(or(A,A),A)) ).
+
+cnf(axiom_1_3,axiom,
+    axiom(implies(A,or(B,A))) ).
+
+cnf(axiom_1_4,axiom,
+    axiom(implies(or(A,B),or(B,A))) ).
+
+cnf(axiom_1_5,axiom,
+    axiom(implies(or(A,or(B,C)),or(B,or(A,C)))) ).
+
+cnf(axiom_1_6,axiom,
+    axiom(implies(implies(A,B),implies(or(C,A),or(C,B)))) ).
+
+cnf(implies_definition,axiom,
+    implies(X,Y) = or(not(X),Y) ).
+
+cnf(rule_1,axiom,
+    ( theorem(X)
+    | ~ axiom(X) ) ).
+
+cnf(rule_2,axiom,
+    ( theorem(X)
+    | ~ theorem(implies(Y,X))
+    | ~ theorem(Y) ) ).
+
+% input_clause(rule_3,axiom,
+%     [++theorem(implies(X,Z)),
+%      --theorem(implies(X,Y)),
+%      --theorem(implies(Y,Z))]).
+%------------------------------------------------------------------------------
+
+%--------------------------------------------------------------------------
+cnf(prove_this,negated_conjecture,
+    ~ theorem(implies(p,implies(implies(p,q),q))) ).
+
+%--------------------------------------------------------------------------
