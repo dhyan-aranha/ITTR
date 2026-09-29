@@ -30,8 +30,8 @@ from ittr.saturation import (
     saturate_batched,
 )
 
-# Set level to logging.DEBUG or logging.INFO for more fine-grained output.  
-logging.basicConfig(level=logging.INFO)
+# Set level to logging.DEBUG or logging.INFO for more fine-grained output.
+logging.basicConfig(level=logging.WARNING)
 logger = logging.getLogger(__name__)
 
 def add_to_signature(n,sig):
@@ -101,9 +101,9 @@ if __name__ == "__main__":
     Context = ClauseSet(clauses_ittr, sizes_tensor, pols_tensor)
 
     # Set bounds on the size of clauses, literals and variables to prevent combinatorial explosion. 
-    Context.CLAUSE_SIZE_BOUND = 1
-    Context.LITERAL_SIZE_BOUND = 50
-    Context.VARIABLE_BOUND = 0
+    Context.CLAUSE_SIZE_BOUND = 10000
+    Context.LITERAL_SIZE_BOUND = 50000
+    Context.VARIABLE_BOUND = 10000
     
     # Make sure we are using the correct device (CPU or GPU)
     Context = Context.to(device)
