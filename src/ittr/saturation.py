@@ -87,6 +87,9 @@ class ClauseSet:
             history_rules=self.history_rules.to(device)
         )
         new_set.status = self.status.to(device)
+        new_set.CLAUSE_SIZE_BOUND = self.CLAUSE_SIZE_BOUND
+        new_set.LITERAL_SIZE_BOUND = self.LITERAL_SIZE_BOUND
+        new_set.VARIABLE_BOUND = self.VARIABLE_BOUND
         return new_set
 
     def literal_to_clause_map(self):
