@@ -20,4 +20,6 @@ This repository contains the following folders:
   * `visualize.py` is a small command line wrapper around TPBench visualizer.
 * `tests`: **(NOT WORKING)** a battery of unit tests using pytest. They still use the old ITTR code. They should be adapted to TPBench. To run the tests use `pytest --cov=ittr --cov-report=term-missing`
 
+The following graph has been obtained on google colab's Intel(R) Xeon(R) CPU @ 2.00GHz (no GPU involved yet).
+
 ![Comparison ITTR vs PyRes-simple](<ITTR vs PyRes-simple.png>)
