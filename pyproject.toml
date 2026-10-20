@@ -1,7 +1,7 @@
 [project]
 name = "ittr"
 version = "0.1.0"
-description = "Minimal implementation of Robinson's given clause algorithm with PyTorch"
+description = "Instertable Tensor Representations and a minimal implementation of Robinson's given clause algorithm with PyTorch"
 readme = "README.md"
 authors = [
     { name = "Dhyan Aranha", email = "dhyan.aranha@gmail.com" },
@@ -11,22 +11,20 @@ requires-python = ">=3.13"
 dependencies = [
     "numpy>=2.5.2",
     "torch>=2.13.0",
+    "pytest>=9.1.1",
+    "pytest-cov>=7.1.0",
+    "hypothesis>=6.100.0",
+    "cloudpickle>=3.0",
+    "matplotlib>=3.10"
 ]
 
 [build-system]
 requires = ["uv_build>=0.10.9,<0.11.0"]
 build-backend = "uv_build"
 
-[dependency-groups]
-dev = [
-    "pytest>=9.1.1",
-    "pytest-cov>=7.1.0",
-    "hypothesis>=6.100.0"
-]
-
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["."]
 addopts = "-ra -q --strict-markers"
 markers = [
     "gpu: mark test to require CUDA execution",

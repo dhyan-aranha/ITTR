@@ -1,12 +1,21 @@
-
 # Contributors
 (in alphabetical order) **Dhyan Aranha, Jérémie Marquès, and Carlos Simpson**
 
 # ITTR
-Insertable Tensor Representations. This Repo contains two main files:
-* **tests**: a battery of unit tests using pytest. To run the tests use the command: pytest --cov=ittr --cov-report=term-missing
-* **src**: Our main source code. Contains four files:
-  * `lexer.py`: This code was copied directly from Stephan Schulz's PyRes project.
-  * `ittr.py`: Contains the code for the ITTR class as well as several helper functions and the unification loop.
-  * `saturation.py`: Implements a batched version of Robinson's saturation algorithm using ITTR.
-  * `ittr_example.py`: A test template to run the saturation algorithm.
+Insertable Tensor Representations are a datastructure used to represent syntactic trees in the form of 3×N tables (pytorch tensors in the implementation) where N is the number of nodes of the tree. Each line corresponds to a node of the tree and contains `[L, R, id]` where:
+* `L` is the index of the left parenthesis of the node,
+* `R` is the index of the right parenthesis of the node,
+* `id` is the identifier corresponding to the label of the node (a function symbol or a variable).
+
+This repository contains the following folders:
+* `ittr/` contains the main source code:
+  * `ittr.py`: the code for the ITTR class as well as several helper functions and the unification loop.
+  * `saturation.py`: a batched version of Robinson's saturation algorithm using ITTR.
+  * `ittr_prover.py`: a TPBench prover (see below) using the aforementioned files.
+* `problems/` contains several very easy problem taken from the TPTP database (https://www.tptp.org/).
+* `tpbench` is a vibe-coded framework to parse TPTP problems, benchmark provers and visualize the results. It converts first order formulas into CNF form using Skolemization and the Tseytin transformation. For usage, see `examples/bench.py` and `examples/visualize.py`.
+* `examples` contains:
+  * Two TPBench prover implementations. One is based on Vampire (https://vprover.github.io/). The other is based on PyRes (https://github.com/eprover/PyRes/).
+  * `bench.py` benchmarks the ITTR prover against the PyRes-like prover.
+  * `visualize.py` is a small command line wrapper around TPBench visualizer.
+* `tests`: **(NOT WORKING)** a battery of unit tests using pytest. They still use the old ITTR code. They should be adapted to TPBench. To run the tests use the command: pytest --cov=ittr --cov-report=term-missing
