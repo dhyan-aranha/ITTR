@@ -3,9 +3,9 @@
 
 # ITTR
 Insertable Tensor Representations are a datastructure used to represent syntactic trees in the form of 3×N tables (pytorch tensors in the implementation) where N is the number of nodes of the tree. Each line corresponds to a node of the tree and contains `[L, R, id]` where:
-* `L` is the index of the left parenthesis of the node,
+* `L` is the index of the left parenthesis of the node, when the syntactic expression is written in the standard style,
 * `R` is the index of the right parenthesis of the node,
-* `id` is the identifier corresponding to the label of the node (a function symbol or a variable).
+* `id` is the identifier of the label of the node (a function symbol or a variable).
 
 This repository contains the following folders:
 * `ittr/` contains the main source code:
@@ -18,4 +18,4 @@ This repository contains the following folders:
   * Two TPBench prover implementations. One is based on Vampire (https://vprover.github.io/). The other is based on PyRes (https://github.com/eprover/PyRes/).
   * `bench.py` benchmarks the ITTR prover against the PyRes-like prover.
   * `visualize.py` is a small command line wrapper around TPBench visualizer.
-* `tests`: **(NOT WORKING)** a battery of unit tests using pytest. They still use the old ITTR code. They should be adapted to TPBench. To run the tests use the command: pytest --cov=ittr --cov-report=term-missing
+* `tests`: **(NOT WORKING)** a battery of unit tests using pytest. They still use the old ITTR code. They should be adapted to TPBench. To run the tests use `pytest --cov=ittr --cov-report=term-missing`
