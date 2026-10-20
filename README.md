@@ -11,7 +11,7 @@ This repository contains the following folders:
 * `ittr/` contains the main source code:
   * `ittr.py`: the code for the ITTR class as well as several helper functions and the unification loop.
   * `saturation.py`: a batched version of Robinson's saturation algorithm using ITTR.
-  * `ittr_prover.py`: a TPBench prover (see below) using the aforementioned files.
+  * `ittr_prover.py`: a TPBench prover (see below) using `ittr.py` and `saturation.py `.
 * `problems/` contains several very easy problem taken from the TPTP database (https://www.tptp.org/).
 * `tpbench` is a vibe-coded framework to parse TPTP problems, benchmark provers and visualize the results. It converts first order formulas into CNF form using Skolemization and the Tseytin transformation. For usage, see `examples/bench.py` and `examples/visualize.py`.
 * `examples` contains:
