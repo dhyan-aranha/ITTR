@@ -17,18 +17,18 @@ print("Finished loading problems.")
 
 provers = {
     #"Vampire": lambda: VampireProver(mode="portfolio", schedule="casc"),
-    "PyRes/cnf+": lambda: PyResProver(
-        mode="cnf",
-        equality_axioms=True,
-        heuristic="PickGiven5",          # FIFO, SymbolCount, PickGiven5, PickGiven2
-        negative_selection="smallest",   # first, smallest, largest, leastvars, eqleastvars
-        delete_tautologies=True,
-        forward_subsumption=True,
-        backward_subsumption=True,
-    ),
+    #"PyRes/cnf+": lambda: PyResProver(
+    #    mode="cnf",
+    #    equality_axioms=True,
+    #    heuristic="PickGiven5",          # FIFO, SymbolCount, PickGiven5, PickGiven2
+    #    negative_selection="smallest",   # first, smallest, largest, leastvars, eqleastvars
+    #    delete_tautologies=True,
+    #    forward_subsumption=True,
+    #    backward_subsumption=True,
+    #),
     #"PyRes/cnf": lambda: PyResProver(mode="cnf", equality_axioms=True, max_steps=500),
-    #"PyRes/simple": lambda: PyResProver(mode="simple", equality_axioms=True, max_steps=500),
-    "ITTRProver": lambda: ITTRProver(),
+    "PyRes/simple": lambda: PyResProver(mode="simple", equality_axioms=True, max_steps=500),
+    #"ITTRProver": lambda: ITTRProver(),
 }
 
 benchmark(provers, problems, repeats=3, time_limit_s=3,

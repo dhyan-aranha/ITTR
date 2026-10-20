@@ -89,6 +89,9 @@ class _BenchmarkViewer:
                                   command=self._redraw, style="App.TCheckbutton")
             box.grid(row=0, column=column, sticky="s", padx=(0, 8), pady=(0, 4))
             self.fields[key] = box
+        self.save_button = ttk.Button(self.controls, text="Save image…",
+                                      command=self._save_image, state="disabled")
+        self.save_button.grid(row=0, column=7, sticky="s", padx=(0, 8), pady=(0, 4))
         self.chart_frame = ttk.Frame(body, style="App.TFrame")
         self.chart_frame.pack(fill="both", expand=True)
         self.status = tk.StringVar()
@@ -153,6 +156,7 @@ class _BenchmarkViewer:
     def _redraw(self):
         from .plots import make_figure
 
+        self.save_button.configure(state="disabled")
         selection = self._selection()
         paired = selection["mode"] == "pair"
         chart_key = (self.variables["metric"].get(), selection["mode"], selection["view"],
@@ -187,8 +191,45 @@ class _BenchmarkViewer:
         self.canvas.draw()
         self.canvas.get_tk_widget().pack(fill="both", expand=True)
         self.canvas.mpl_connect("motion_notify_event", self._hovered)
+        self.save_button.configure(state="normal")
         halves = "Upper-left = Y · lower-right = X · " if paired else ""
         self.status.set(halves + "Red = timeout/OOM in a repetition · hover for names · wheel to zoom · drag to pan")
+
+    def _save_image(self):
+        """Save the current chart and viewport, without transient hover tooltips."""
+        from tkinter import filedialog, messagebox
+
+        if self.canvas is None:
+            return
+        filename = filedialog.asksaveasfilename(
+            parent=self.root, title="Save chart", initialfile="benchmark.png",
+            defaultextension=".png",
+            filetypes=(("PNG image", "*.png"), ("SVG image", "*.svg"),
+                       ("PDF document", "*.pdf")))
+        if not filename:
+            return
+        figure = self.canvas.figure
+        navigation = figure._benchmark_navigation
+        hidden = []
+        try:
+            # Complete any queued regrouping so the saved dots match the limits.
+            if navigation.timer is not None:
+                navigation.timer.stop()
+                navigation.flush()
+            for ax in figure.axes:
+                for text in ax.texts:
+                    if getattr(text, '_benchmark_tooltip', False) and text.get_visible():
+                        hidden.append(text)
+                        text.set_visible(False)
+            figure.savefig(filename, dpi="figure", bbox_inches=None)
+        except (OSError, ValueError, RuntimeError) as exc:
+            messagebox.showerror("Could not save image", str(exc), parent=self.root)
+        else:
+            self.status.set(f"Saved image: {filename}")
+        finally:
+            for text in hidden:
+                text.set_visible(True)
+            self.canvas.draw_idle()
 
     def _hovered(self, event):
         if self.canvas is not None and (getattr(self.canvas.figure, '_benchmark_dragging', False)
