@@ -1,7 +1,9 @@
 # Contributors
+
 (in alphabetical order) **Dhyan Aranha, Jérémie Marquès, and Carlos Simpson**
 
 # ITTR
+
 Insertable Tensor Representations are a datastructure used to represent syntactic trees in the form of 3×N tensors where N is the number of nodes of the tree. Each line corresponds to a node of the tree and contains `[L, R, id]` where:
 * `L` is the index of the left parenthesis of the node, when the syntactic expression is written in the standard style,
 * `R` is the index of the right parenthesis of the node,
@@ -23,3 +25,10 @@ This repository contains the following folders:
 The following graph has been obtained on google colab's Intel(R) Xeon(R) CPU @ 2.00GHz and Tesla T4.
 
 ![Comparison ITTR vs PyRes-simple](<ITTR vs PyRes-simple.png>)
+
+# Relevant papers and resources
+
+* Efficient Neural Clause-Selection Reinforcement (2025) by Martin Suda <https://arxiv.org/abs/2503.07792>
+* Learning Guided Automated Reasoning: A Brief Survey (2024) <https://arxiv.org/abs/2403.04017>
+* Learning to Guide a Saturation-Based Theorem Prover (2021) <https://arxiv.org/abs/2106.03906>
+* Comparing Unification Algorithms in First-Order Theorem Proving <https://www.cs.man.ac.uk/~hoderk/ubench/unification_full.pdf>
