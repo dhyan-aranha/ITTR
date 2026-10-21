@@ -2,7 +2,7 @@
 (in alphabetical order) **Dhyan Aranha, Jérémie Marquès, and Carlos Simpson**
 
 # ITTR
-Insertable Tensor Representations are a datastructure used to represent syntactic trees in the form of 3×N tables (pytorch tensors in the implementation) where N is the number of nodes of the tree. Each line corresponds to a node of the tree and contains `[L, R, id]` where:
+Insertable Tensor Representations are a datastructure used to represent syntactic trees in the form of 3×N tensors where N is the number of nodes of the tree. Each line corresponds to a node of the tree and contains `[L, R, id]` where:
 * `L` is the index of the left parenthesis of the node, when the syntactic expression is written in the standard style,
 * `R` is the index of the right parenthesis of the node,
 * `id` is the identifier of the label of the node (a function symbol or a variable).
@@ -13,12 +13,12 @@ This repository contains the following folders:
   * `saturation.py`: a batched version of Robinson's saturation algorithm using ITTR.
   * `ittr_prover.py`: a TPBench prover (see below) using `ittr.py` and `saturation.py `.
 * `problems/` contains several very easy problem taken from the TPTP database (https://www.tptp.org/).
-* `tpbench` is a vibe-coded framework to parse TPTP problems, benchmark provers and visualize the results. It converts first order formulas into CNF form using Skolemization and the Tseytin transformation. For usage, see `examples/bench.py` and `examples/visualize.py`.
-* `examples` contains:
+* `tpbench/` is a vibe-coded framework to parse TPTP problems, benchmark provers and visualize the results. It converts first order formulas into CNF form using Skolemization and the Tseytin transformation. For usage, see `examples/bench.py` and `examples/visualize.py`.
+* `examples/` contains:
   * Two TPBench prover implementations. One is based on Vampire (https://vprover.github.io/). The other is based on PyRes (https://github.com/eprover/PyRes/).
   * `bench.py` benchmarks the ITTR prover against the PyRes-like prover.
   * `visualize.py` is a small command line wrapper around TPBench visualizer.
-* `tests`: **(NOT WORKING)** a battery of unit tests using pytest. They still use the old ITTR code. They should be adapted to TPBench. To run the tests use `pytest --cov=ittr --cov-report=term-missing`
+* `tests/`: **(NOT WORKING)** a battery of unit tests using pytest. They still use the old ITTR code. They should be adapted to TPBench. To run the tests use `pytest --cov=ittr --cov-report=term-missing`
 
 The following graph has been obtained on google colab's Intel(R) Xeon(R) CPU @ 2.00GHz and Tesla T4.
 

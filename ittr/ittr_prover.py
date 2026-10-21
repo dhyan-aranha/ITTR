@@ -52,12 +52,12 @@ class ITTRProver(ThmProver):
         clauses_ittr = all_ittrs[0]
         for ittr in all_ittrs[1:]:
             clauses_ittr = concat_ittr(clauses_ittr, ittr)
-
+        
         sizes_tensor = torch.tensor(clause_sizes, dtype=torch.long)
         pols_tensor = torch.tensor(all_pols, dtype=torch.bool)
-
+        
         self.Context = ClauseSet(clauses_ittr, sizes_tensor, pols_tensor)
-
+        
         # Set bounds on the size of clauses, literals and variables to prevent combinatorial explosion. 
         self.Context.CLAUSE_SIZE_BOUND = 10000
         self.Context.LITERAL_SIZE_BOUND = 50000
@@ -65,7 +65,10 @@ class ITTRProver(ThmProver):
         
         # Make sure we are using the correct device (CPU or GPU)
         self.Context = self.Context.to(self.device)
+        
+    def metrics(self) -> dict[str, int]:
+        return {"number of clauses": self.Context.num_clauses}
     
     def solve(self) -> Status:
-        saturate_batched(32, self.Context, self.vocab, bypass_size=500, steps=500)
+        self.Context = saturate_batched(32, self.Context, self.vocab, bypass_size=500, steps=500)
         return Status.SAT

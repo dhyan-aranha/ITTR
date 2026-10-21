@@ -181,10 +181,13 @@ class PyResProver(ThmProver):
         self._initial_keys: frozenset[str] = frozenset()
         self._counter = 0
         self.steps = 0
+        self.number_of_clauses = 0
+        self.number_of_unifications = 0
 
     def metrics(self) -> dict[str, int]:
-        """Given clauses selected during the latest search, even if limited."""
-        return {"steps": self.steps}
+        return {"steps": self.steps,
+                "number of clauses": self.number_of_clauses,
+                "number of unifications": self.number_of_unifications}
 
     @property
     def label(self):
@@ -200,6 +203,8 @@ class PyResProver(ThmProver):
         self.steps = 0
         self._initial = tuple(self._fresh(c) for c in prepared.clauses)
         self._initial_keys = frozenset(repr(_rename(c, 0).literals) for c in self._initial)
+        self.number_of_clauses = len(self._initial)
+        self.number_of_unifications = 0
 
     def _fresh(self, clause):
         self._counter += 1
@@ -209,6 +214,8 @@ class PyResProver(ThmProver):
         if self.problem is None:
             raise ValueError("no problem loaded")
         self.steps = 0
+        self.number_of_clauses = len(self._initial)
+        self.number_of_unifications = 0
         pending = list(self._initial)
         # Eliminate exact alpha-renamed duplicates, even in simple mode: without
         # this minimal guard a finite ground problem can loop indefinitely.
@@ -249,6 +256,7 @@ class PyResProver(ThmProver):
                     b = given.literals[j]
                     if a.positive != b.positive or not (i in selected or j in selected):
                         continue
+                    self.number_of_unifications += 1
                     binding = _unify_atoms(a.atom, b.atom)
                     if binding is not None:
                         generated.append(_clause(_apply(l, binding) for k, l in
@@ -262,6 +270,7 @@ class PyResProver(ThmProver):
                         b = partner.literals[j]
                         if a.positive == b.positive:
                             continue
+                        self.number_of_unifications += 1
                         binding = _unify_atoms(a.atom, b.atom)
                         if binding is not None:
                             remaining = (l for k, l in enumerate(given.literals) if k != i)
@@ -278,5 +287,6 @@ class PyResProver(ThmProver):
                 if key not in seen:
                     seen.add(key)
                     pending.append(self._fresh(clause))
+                    self.number_of_clauses += 1
             self.logger.debug("step=%d pending=%d processed=%d", steps, len(pending), len(processed))
         return Status.SAT
