@@ -25,11 +25,6 @@ class Run:
         return float(self.metrics["wall_seconds"])
 
     @property
-    def peak_memory_mib(self) -> float | None:
-        """Read a legacy or custom RAM metric; the framework does not collect it automatically."""
-        return self.metrics.get("peak_memory_mib")
-
-    @property
     def gpu_peak_memory_mib(self) -> float | None:
         return self.metrics.get("gpu_peak_memory_mib")
 
@@ -61,7 +56,7 @@ class BenchmarkResult:
     repeats: int
     time_limit_s: float | None = None
     memory_limit_mib: int | None = None
-    limit_grace_s: float = 0.0  # Older benchmarks stopped workers immediately at the time limit.
+    limit_grace_s: float = 1.0
 
     @property
     def provers(self) -> tuple[str, ...]:
@@ -104,18 +99,20 @@ class BenchmarkResult:
 
     @classmethod
     def from_dict(cls, data: dict) -> BenchmarkResult:
-        if not isinstance(data, dict) or data.get("version") not in (1, 2):
-            raise ValueError("unsupported benchmark result version")
-        time_limit = data.get("time_limit_s")
-        memory_limit = data.get("memory_limit_mib")
-        grace = data.get("limit_grace_s", 0.0)
+        """Read the current result format without filling in missing fields."""
+        if (not isinstance(data, dict) or type(data.get("version")) is not int
+                or data["version"] != 2):
+            raise ValueError("unsupported benchmark result version; expected version 2")
+        time_limit = data["time_limit_s"]
+        memory_limit = data["memory_limit_mib"]
+        grace = data["limit_grace_s"]
         if type(grace) not in (int, float) or not math.isfinite(grace) or grace < 0:
             raise ValueError("invalid limit grace period")
         if (time_limit is not None and (type(time_limit) not in (int, float) or
                                         not math.isfinite(time_limit) or time_limit <= 0) or
             memory_limit is not None and (type(memory_limit) is not int or memory_limit <= 0)):
             raise ValueError("invalid benchmark limits")
-        repeats = data.get("repeats")
+        repeats = data["repeats"]
         if type(repeats) is not int or repeats < 1:
             raise ValueError("invalid repetition count")
         cases = []
@@ -137,10 +134,10 @@ class BenchmarkResult:
                         for k, v in metrics.items()) or
                     metrics["wall_seconds"] is None or metrics["wall_seconds"] < 0):
                     raise ValueError("invalid run metrics")
-                sources = record.get("gpu_sources", [])
+                sources = record["gpu_sources"]
                 if not isinstance(sources, list) or not all(isinstance(s, str) for s in sources):
                     raise ValueError("invalid GPU sources")
-                termination = record.get("termination")
+                termination = record["termination"]
                 if termination is not None and termination not in (
                         "time_limit", "memory_limit", "memory_oom", "gpu_oom", "worker_crash",
                         "repeat_failure"):
@@ -150,9 +147,8 @@ class BenchmarkResult:
                     raise ValueError("a limited run must have UNKNOWN status")
                 metrics = dict(metrics)
                 solved = int(status in (Status.SAT, Status.UNSAT))
-                if "solved" in metrics and metrics["solved"] != solved:
-                    raise ValueError("solved metric disagrees with status")
-                metrics["solved"] = solved  # Add this measurement when reading older version 1 files.
+                if "solved" not in metrics or metrics["solved"] != solved:
+                    raise ValueError("missing solved metric or value disagrees with status")
                 runs.append(Run(status, metrics, tuple(sources), termination))
             cases.append(CaseResult(key[0], item["configuration"], key[1], tuple(runs)))
         return cls(tuple(cases), repeats, time_limit, memory_limit, grace)

@@ -149,7 +149,7 @@ class PyResProver(ThmProver):
                  negative_selection: str | None = None,
                  delete_tautologies: bool = False, forward_subsumption: bool = False,
                  backward_subsumption: bool = False, indexing: bool = False,
-                 equality_axioms: bool | None = None, max_steps: int | None = None,
+                 max_steps: int | None = None,
                  log_level: int = logging.WARNING, stream: TextIO | None = None):
         super().__init__(log_level=log_level, stream=stream)
         if mode not in ("simple", "cnf", "fof"):
@@ -171,11 +171,6 @@ class PyResProver(ThmProver):
         self.forward_subsumption = forward_subsumption
         self.backward_subsumption = backward_subsumption
         self.indexing = indexing
-        # Legacy keyword is accepted for existing factories. Equality handling
-        # is now framework-owned and cannot be disabled for this non-native solver.
-        if equality_axioms is not None and type(equality_axioms) is not bool:
-            raise TypeError("equality_axioms must be a boolean or None")
-        self.equality_axioms = True
         self.max_steps = max_steps
         self._initial: tuple[Clause, ...] = ()
         self._initial_keys: frozenset[str] = frozenset()

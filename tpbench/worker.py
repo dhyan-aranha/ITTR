@@ -65,10 +65,6 @@ def _resource_failure(exc):
     oom = getattr(getattr(torch, "cuda", None), "OutOfMemoryError", None)
     if isinstance(oom, type) and isinstance(exc, oom):
         return "gpu_oom"
-    # Older CUDA/PyTorch versions sometimes use a plain RuntimeError.
-    if isinstance(exc, RuntimeError) and any(text in str(exc).lower() for text in
-            ("cuda out of memory", "cuda error: out of memory", "cuda error: memory allocation")):
-        return "gpu_oom"
     return None
 
 
@@ -106,7 +102,7 @@ def main():
                     if (solver.label != label or solver.supports_warmup != reusable or
                             solver.supports_native_equality != native_equality):
                         raise ValueError("factory changed prover configuration under one prover key")
-                solver.load(solver.prepare_problem(command[1]))
+                solver.load(command[1])
                 synchronize_cuda()
                 responses.send(("loaded",))
             elif kind == "solve":
@@ -130,21 +126,19 @@ def main():
                 seconds = time.perf_counter() - start
                 solve_start = None
                 responses.send(("finished", status, seconds, interrupted))
-                # Cleanup is not part of solve time. Wait for the main process
-                # to decide whether this worker should recover or return metrics.
+                # Metrics and cleanup are outside solve timing. Send metrics
+                # first so a failed or stalled cleanup cannot erase them.
                 followup = commands.recv()
+                if followup[0] not in ("recover", "release"):
+                    raise RuntimeError("invalid worker follow-up")
+                responses.send(("metrics", solver.metrics()))
                 if followup[0] == "recover":
                     _cleanup(solver, existing_children)
-                    custom = {}
-                elif followup[0] == "release":
-                    custom = solver.metrics()
-                else:
-                    raise RuntimeError("invalid worker follow-up")
                 if not reusable:
                     closing, solver = solver, None
                     if followup[0] != "recover":
                         closing.close()
-                responses.send(("idle", custom))
+                responses.send(("idle",))
             else:
                 raise RuntimeError(f"invalid worker command: {kind}")
     except EOFError:

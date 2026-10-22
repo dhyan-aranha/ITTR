@@ -686,7 +686,7 @@ def build_new_res_clauses(clause_set, r_g_lits, r_p_lits, succ, Sigma_R, pair_st
     return ctx
 
 # It could be interesting to play with the counter parameter, which specifies after how many
-# iterations we check for the empty clause. 
+# iterations we check for the empty clause.
 def process_clause_batched (batch_size, clause_set, vocab, counter, bypass_size=None):
     
     given_idx = extract_given_clauses(clause_set, batch_size)
@@ -695,11 +695,9 @@ def process_clause_batched (batch_size, clause_set, vocab, counter, bypass_size=
         return False
     
     if counter % 1 == 0:
-        start_idx = clause_set.num_clauses
-        unproc_clauses = ~clause_set.status.bool()
         empty_mask = clause_set.clause_sizes == 0
         if empty_mask.any():
-            empty_idx = torch.nonzero(empty_mask)[0].item()
+            #empty_idx = torch.nonzero(empty_mask)[0].item()
             #print("\n" + "=" * 40)
             #print(f"Contradiction derived at Clause {empty_idx}")
             #print("=" * 40)
@@ -738,7 +736,6 @@ def process_clause_batched (batch_size, clause_set, vocab, counter, bypass_size=
                         logger.info("= = = = = = = = = = = =")
                 
                 if new_fact_set.num_clauses > 0:
-                    start_idx = clause_set.num_clauses
                     clause_set = ClauseSet.concat(clause_set, new_fact_set)
     
     node_to_clause = clause_set.node_to_clause_map()
@@ -774,7 +771,6 @@ def process_clause_batched (batch_size, clause_set, vocab, counter, bypass_size=
                         logger.info("= = = = = = = = = = = =")
                 
                 if new_clause.num_clauses > 0:
-                    start_idx = clause_set.num_clauses
                     clause_set = ClauseSet.concat(clause_set, new_clause)
                     
 

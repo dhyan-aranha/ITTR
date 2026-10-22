@@ -1,13 +1,9 @@
 """Prover using ITTR."""
-from pathlib import Path
-import sys
-
 import torch
 import logging
 from typing import TextIO
 
-from tpbench import Atom, Clause, Function, Literal, Problem, Status, ThmProver, Variable
-from tpbench import benchmark, load_problem
+from tpbench import Problem, Status, ThmProver
 
 from .ittr import(
     concat_ittr,
@@ -29,13 +25,11 @@ def add_tptp_line(clause, all_ittrs, clause_sizes, all_pols, vocab):
     all_pols.extend(pols)
 
 class ITTRProver(ThmProver):
-    """Prover using ITTR."""
     supports_warmup = True
     supports_native_equality = False
     
     def __init__(self, log_level: int = logging.WARNING, stream: TextIO | None = None):
         super().__init__(log_level=log_level, stream=stream)
-        self._initial: tuple[Clause, ...] = ()
     
     def load(self, problem: Problem) -> None:
         super().load(problem)

@@ -30,9 +30,7 @@ def resource_failed(case) -> bool:
     independent of the solved metric: an ordinary UNKNOWN answer, such as
     reaching a step limit, does not count as a timeout or memory failure.
     """
-    return any(run.termination in RESOURCE_FAILURES or
-               (run.termination or "").removeprefix("warmup_") in RESOURCE_FAILURES
-               for run in case.runs)
+    return any(run.termination in RESOURCE_FAILURES for run in case.runs)
 
 
 def comparison_provers(result: BenchmarkResult, metric: str) -> tuple[str, ...]:

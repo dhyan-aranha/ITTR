@@ -348,7 +348,7 @@ class _Clausifier:
         return clauses
 
 
-def load_problem(path: str | Path, *, equality_axioms: bool = False) -> Problem:
+def load_problem(path: str | Path) -> Problem:
     """Read a TPTP file and its included files, and return clauses for refutation.
 
     Look for included files beside the file that includes them, then in the
@@ -356,9 +356,8 @@ def load_problem(path: str | Path, *, equality_axioms: bool = False) -> Problem:
     list filters named statements in that file. Nested includes are processed
     separately, using their own selection lists.
     Invalid formulas and unsupported TPTP formats raise ParseError.
-    Normally, the framework adds equality axioms when the prover needs them.
-    Set equality_axioms=True to add them here instead; the returned problem is
-    marked so they will not be added a second time.
+    This function only parses and clausifies. ThmProver.load() adds equality
+    axioms when the solver does not support native equality.
     """
     root = Path(path).resolve()
     entries = []
@@ -429,5 +428,4 @@ def load_problem(path: str | Path, *, equality_axioms: bool = False) -> Problem:
     converter = _Clausifier(reserved)
     clauses = tuple(clause for formula, name, role in entries
                     for clause in converter.convert(formula, name, role))
-    result = Problem(clauses, str(root))
-    return result.with_equality_axioms() if equality_axioms else result
+    return Problem(clauses, str(root))

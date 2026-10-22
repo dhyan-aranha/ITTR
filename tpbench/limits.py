@@ -22,7 +22,7 @@ def warmup_solver(solver: ThmProver, problems) -> None:
     UNKNOWN is allowed. The parent process enforces the warm-up limits.
     """
     for problem in problems:
-        solver.load(solver.prepare_problem(problem))
+        solver.load(problem)
         if not isinstance(solver.solve(), Status):
             raise TypeError("warm-up solve() must return a Status")
     synchronize_cuda()
@@ -78,7 +78,7 @@ class WorkerSession:
         self.last_ram_check = 0.0
 
     def __enter__(self):
-        self.directory = tempfile.TemporaryDirectory(prefix="theorem-prover-worker-")
+        self.directory = tempfile.TemporaryDirectory(prefix="tpbench-worker-")
         try:
             self.path = Path(self.directory.name)
             (self.path / "factory.pkl").write_bytes(_factory_bytes(self.factory))
@@ -248,7 +248,12 @@ class WorkerSession:
             # Restart and run all non-skipped warm-ups, including earlier successes.
 
     def solve(self, problem, sampler=None):
-        """Return the answer, solve time in seconds, measurements and any failure reason."""
+        """Return the answer, solve time, measurements and any failure reason.
+
+        Interrupted runs retain any metrics the worker sends before cleanup.
+        Metrics remain missing if the worker is killed before sending them,
+        including timeouts with no cleanup grace period.
+        """
         start = None
         try:
             self._ensure_worker()
@@ -315,22 +320,26 @@ class WorkerSession:
             self._dispose()
             return Status.UNKNOWN, seconds, {}, reason
         self._send(("recover",) if reason is not None else ("release",))
-        budget = max(0, deadline - time.perf_counter()) if reason is not None else 60
+        finish_deadline = deadline if reason is not None else time.perf_counter() + 60
+        custom = {}
         try:
-            idle = self._wait(budget)
+            measured = self._wait(max(0, finish_deadline - time.perf_counter()))
+            if measured[0] != "metrics":
+                raise RuntimeError("invalid worker metrics response")
+            custom = measured[1]
+            idle = self._wait(max(0, finish_deadline - time.perf_counter()))
             if idle[0] != "idle":
                 raise RuntimeError("invalid worker recovery response")
-            custom = idle[1]
             if reason is not None and self._over_memory(force=True):
                 self._dispose()
         except _RunFailure as exc:
             self._dispose()
             if reason is None or exc.reason == "memory_limit":
-                raise _RunFailure(exc.reason, seconds) from exc
-            custom = {}
+                reason = exc.reason
+            # Keep metrics already received, even if cleanup requires killing
+            # the worker. Before the metrics message arrives, they remain absent.
         except (RuntimeError, ValueError, TypeError):
             self._dispose()
             if reason is None:
                 raise
-            custom = {}
-        return (Status.UNKNOWN, seconds, {}, reason) if reason else (status, seconds, custom, None)
+        return (Status.UNKNOWN, seconds, custom, reason) if reason else (status, seconds, custom, None)

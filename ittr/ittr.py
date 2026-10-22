@@ -9,15 +9,12 @@ logger.addHandler(logging.NullHandler())
 class Vocab:
 
     def __init__(self):
-
         # dictionary: symbols -> integers
         self.sym2id = {}
         # dicitionary: integers -> symbols
         self.id2sym = {}
-        
         # nonvarible symbols are assigned non-negative integers, we start at 0
         self.next_rigid_id = 0
-
         # variables are assigned negative integers, we start at -1
         self.next_var_id = -1
 
@@ -36,12 +33,11 @@ class Vocab:
         return self.sym2id[symbol]
     
     def get_sym(self, id):
-
         if id in self.id2sym:
             return self.id2sym[id]
         else:
             return f"V_{abs(id)}"
-        
+
 def flatten_to_tensor(forest, vocab):
     """
     Goes through a list of Atoms and produces a pytorch tensor of the shape
@@ -528,9 +524,6 @@ def batched_unify(S_ittr, T_ittr):
 
 
     while active.any():
-        if not active.any():
-            break
-            
         # Find the first structural or feature mismatch
         diff_S, diff_T = find_divergencies(S_ittr, T_ittr)
         
@@ -623,9 +616,6 @@ def extract_sub(Original_ittr, Unified_ittr):
     Sigma = ITTR(empty_tensor)
     
     while active.any():
-        if not active.any():
-            break
-            
         diff_S, diff_T = find_divergencies(Original_ittr, Unified_ittr)
         
         solved_this_step = (diff_S == -1) & active

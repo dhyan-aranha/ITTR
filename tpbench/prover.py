@@ -46,21 +46,20 @@ class ThmProver(ABC):
             raise ValueError("no problem loaded")
         return self.problem.vocabulary
 
-    def prepare_problem(self, problem: Problem) -> Problem:
-        """Add equality axioms if this prover needs them, without adding duplicates."""
+    def load(self, problem: Problem) -> None:
+        """Load a problem, adding equality axioms unless the solver handles equality.
+
+        Overrides must call super().load(problem) and build their search state
+        from self.problem, which contains the prepared clauses.
+        """
         if type(self.supports_native_equality) is not bool:
             raise TypeError("supports_native_equality must be a boolean")
-        return problem if self.supports_native_equality else problem.with_equality_axioms()
-
-    def load(self, problem: Problem) -> None:
-        # Solver subclasses must use self.problem after calling super().load(),
-        # because it may include added equality axioms. Workers also prepare
-        # the input before calling a subclass's load() method.
-        self.problem = self.prepare_problem(problem)
+        self.problem = problem if self.supports_native_equality else problem.with_equality_axioms()
         self.logger.info("Loaded %d clauses from %s", len(self.problem.clauses), self.problem.source)
 
-    def load_file(self, path: str, *, equality_axioms: bool = False) -> None:
-        self.load(self.prepare_problem(load_problem(path, equality_axioms=equality_axioms)))
+    def load_file(self, path: str) -> None:
+        """Read a TPTP file and load it using the solver's equality capability."""
+        self.load(load_problem(path))
 
     def metrics(self) -> dict[str, float | int | None]:
         """Return measurements from the most recent solve, or an empty dictionary.

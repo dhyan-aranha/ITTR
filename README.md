@@ -32,3 +32,4 @@ The following graph has been obtained on google colab's Intel(R) Xeon(R) CPU @ 2
 * Learning Guided Automated Reasoning: A Brief Survey (2024) <https://arxiv.org/abs/2403.04017>
 * Learning to Guide a Saturation-Based Theorem Prover (2021) <https://arxiv.org/abs/2106.03906>
 * Comparing Unification Algorithms in First-Order Theorem Proving <https://www.cs.man.ac.uk/~hoderk/ubench/unification_full.pdf>
+* <https://gitlab.inria.fr/mellies/Malinca-Groupe-de-lecture>

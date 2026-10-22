@@ -23,7 +23,7 @@ class _BenchmarkViewer:
             from tkinter import ttk
             from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
         except ImportError as exc:
-            raise RuntimeError("Install the viz extra: pip install 'theorem-prover-bench[viz]'") from exc
+            raise RuntimeError("Install the viz extra: pip install 'pip install matplotlib'") from exc
         self.result = result
         self.tk, self.ttk = tk, ttk
         self.Canvas = FigureCanvasTkAgg
