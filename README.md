@@ -20,7 +20,6 @@ This repository contains the following folders:
   * Two TPBench prover implementations. One is based on Vampire (https://vprover.github.io/). The other is based on PyRes (https://github.com/eprover/PyRes/).
   * `bench.py` benchmarks the ITTR prover against the PyRes-like prover.
   * `visualize.py` is a small command line wrapper around TPBench visualizer.
-* `tests/`: **(NOT WORKING)** a battery of unit tests using pytest. They still use the old ITTR code. They should be adapted to TPBench. To run the tests use `pytest --cov=ittr --cov-report=term-missing`
 
 The following graph has been obtained on google colab's Intel(R) Xeon(R) CPU @ 2.00GHz and Tesla T4.
 
