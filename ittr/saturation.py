@@ -1,5 +1,7 @@
 import logging
 import torch
+import copy
+from functools import reduce
 
 from .ittr import (
     apply_sigma, 
@@ -48,6 +50,10 @@ class ClauseSet:
     RULE_RESOLUTION = 2
 
     def __init__(self, lit_ittr, clause_sizes, polarity, history_parents=None, history_rules=None):
+        """
+        clause_sizes: number of its in each clause
+        polarity: Boolean tensor of size = total_number_lits = sum(clause_sizes, 0) with the polarity of each literal
+        """
 
         self.device = lit_ittr.T.device
         self.lits = lit_ittr
@@ -60,6 +66,7 @@ class ClauseSet:
 
         self.num_clauses = self.clause_sizes.size(0)
         self.status = torch.full((self.num_clauses,), self.UNPROCESSED, dtype=torch.long, device=self.device)
+        self.clauses_per_step = torch.zeros([1], dtype=torch.long, device=self.device)
 
         if history_parents is None:
             self.history_parents = torch.full((self.num_clauses, 2), -1, dtype=torch.long, device=self.device)
@@ -113,13 +120,61 @@ class ClauseSet:
         )
 
     def nodes_per_clause(self):
+        """
+        Warning: fails when the clause set contains the empty clause. 
+        """
 
+        n = len(self.nodes_per_lit)
         nlc = sawtooth(self.clause_sizes)
         initial_lits = (nlc == 0)
-        initial_lit_loc = torch.arange((self.num_clauses), dtype=torch.int64, device=self.device)[initial_lits]
-        last_lits = initial_lit_loc + self.clause_sizes - 1
+        initial_lit_loc = torch.arange(n, dtype=torch.int64, device=self.device)[initial_lits]
+        last_lits = initial_lit_loc + self.clause_sizes - 1 # size = num of clauses
         nodes_cumsum = torch.cumsum(self.nodes_per_lit, 0)
-        return nodes_cumsum[last_lits]
+        result = nodes_cumsum[last_lits]
+        m = len(self.clause_sizes)
+        shift = torch.zeros((m,), device = self.device)
+        shift[1:m] = result[0: m-1]
+        result = result - shift
+        return result
+    
+    
+    def get_first_lits(self):
+        """
+        Get the position of the first literal of each clause.
+        Returns a tensor of size # of clauses.
+        """
+        n = len(self.clause_sizes)
+        result = torch.cumsum(self.nodes_per_clause(), dim=0)
+        shift = torch.zeros((n,), device=self.device)
+        shift[1:n] = result[0:n-1]
+        result = shift
+        return result
+    
+    def get_last_nodes(self):
+        """
+        Get the position of the last literal of each clause.
+        Returns a tensor of size # of clauses.
+        """
+        first_lits = self.get_first_lits()
+        last_nodes = first_lits + self.nodes_per_clause() - 1
+        return last_nodes
+    
+    def add_polarities (self):
+        """
+        Adds the polarities tensor to the ITTR object. 
+        Returns: ITTR object of shape (n, u+1).
+        Use case: Neural clause selection. 
+        """
+        X = torch.repeat_interleave(self.polarity.int(), self.nodes_per_lit)
+        n, u = self.lits.T.size()
+        out = torch.zeros((n,u+1), device = self.device)
+        out[:, 0:u] = self.lits.T
+        out[:, u] = X
+        return out
+    
+    def get_max_symbol(self):
+        _, u = self.lits.T.size()
+        return torch.max(self.lits.T[:, 2:u])
 
     def clause_to_ittr(self, clause_symbols=None):
 
@@ -215,7 +270,22 @@ class ClauseSet:
         return ~do_not_satisfy_filter
 
     def node_locations_in_clause(self):
-        return sawtooth(self.nodes_per_clause())
+        return sawtooth(self.nodes_per_clause().long())
+    
+
+    def extract_clause(self, clause_idx:int):
+        """
+        input : index of a cluase in the clause set
+        output: the clause as a clause set with the polarities inverted. 
+        """
+        beginning = self.get_first_lits()[clause_idx]
+        lits = torch.where(self.literal_to_clause_map() == clause_idx)
+        A = self.root_indices[lits]
+        ittr = self.lits.extract(A)
+        sizes = get_chunk_sizes(ittr)
+        polarities = self.polarity[lits]
+        new_clause = ClauseSet(ittr, torch.tensor([len(sizes)]) , polarities )
+        return new_clause
 
     @classmethod
     def concat(cls, set_A, set_B):
@@ -230,10 +300,63 @@ class ClauseSet:
             history_rules=torch.cat([set_A.history_rules, set_B.history_rules], dim=0)
         )
         merged.status = torch.cat([set_A.status, set_B.status])
+        merged.clauses_per_step = set_A.clauses_per_step
         merged.CLAUSE_SIZE_BOUND = set_A.CLAUSE_SIZE_BOUND
         merged.LITERAL_SIZE_BOUND = set_A.LITERAL_SIZE_BOUND
         merged.VARIABLE_BOUND = set_A.VARIABLE_BOUND
         return merged
+    
+    @classmethod
+    def clone(cls, A):
+        cloned = cls(
+            ITTR.clone(A.lits),
+            A.clause_sizes.clone(),
+            A.polarity.clone(),
+            A.history_parents.clone(),
+            A.history_rules.clone()
+        )
+        cloned.status = A.status.clone()
+        cloned.clauses_per_step = A.clauses_per_step.clone()
+        cloned.CLAUSE_SIZE_BOUND = A.CLAUSE_SIZE_BOUND
+        cloned.LITERAL_SIZE_BOUND = A.LITERAL_SIZE_BOUND
+        cloned.VARIABLE_BOUND = A.VARIABLE_BOUND
+        return cloned
+
+def negate_clause(clause_set:ClauseSet, m :torch.Tensor):
+    """
+    input: A clause set with a SINGLE clause consisting of n literals
+    output: a clause set of n clauses consiting of the single literals, instantiated with constants and with polarities reversed. 
+    """
+    clause_set = ClauseSet.clone(clause_set)
+    device = clause_set.device
+    n, u = clause_set.lits.T.size()
+    x = clause_set.lits.T[:, 2:u].squeeze(-1)
+    negative_mask = x < 0
+    if negative_mask.any():
+        neg_values = x[negative_mask]
+        negs, inverse_ind = torch.unique(neg_values, return_inverse=True)
+        num_unique_neg = negs.numel()
+        m_vals = sawtooth(
+            torch.tensor([num_unique_neg], dtype=torch.long, device=device),
+            m.reshape(1).to(dtype=torch.long, device=device),
+        )
+        x[negative_mask] = m_vals[inverse_ind]
+    clause_list = []
+
+    for i, _ in enumerate(clause_set.polarity):
+        root_i = clause_set.root_indices[i]
+        ittr_i = clause_set.lits.extract(root_i.unsqueeze(0))
+        polarity_i = clause_set.polarity[i].unsqueeze(0)
+        clause_i = ClauseSet(ittr_i, torch.tensor([1], dtype=torch.long, device=device), polarity_i)
+        clause_list.append(clause_i)
+    
+    result = reduce(ClauseSet.concat, clause_list)
+    result.polarity = ~result.polarity
+    return result
+    
+
+
+
 
 
 def fiber_product(a_to_c, b_to_c):
@@ -480,6 +603,22 @@ def print_proof_trace(clause_set, target_clause_idx, vocab):
         print(step)
         print("-" * 40)
 
+def get_training_data (clause_set, target_clause_idx):
+
+    parents = clause_set.history_parents
+    visited = set()
+
+    def walk(idx):
+        if idx in visited:
+            return 
+        visited.add(idx)
+        p1, p2 = parents[idx].tolist()
+        if p1 != -1: walk(p1)
+        if p2 != -1: walk(p2)
+
+    walk(target_clause_idx)
+    return visited
+
 
 def extract_given_clauses(clause_set, batch_no=1, invert=False):
 
@@ -687,31 +826,19 @@ def build_new_res_clauses(clause_set, r_g_lits, r_p_lits, succ, Sigma_R, pair_st
 
 # It could be interesting to play with the counter parameter, which specifies after how many
 # iterations we check for the empty clause.
-def process_clause_batched (batch_size, clause_set, vocab, counter, bypass_size=None):
+def process_clause_batched (given_idx, clause_set:ClauseSet, vocab, bypass_size=None):
     
-    given_idx = extract_given_clauses(clause_set, batch_size)
-
-    if given_idx is None:
-        return False
-    
-    if counter % 1 == 0:
-        empty_mask = clause_set.clause_sizes == 0
-        if empty_mask.any():
-            #empty_idx = torch.nonzero(empty_mask)[0].item()
-            #print("\n" + "=" * 40)
-            #print(f"Contradiction derived at Clause {empty_idx}")
-            #print("=" * 40)
-            #print_proof_trace(clause_set, empty_idx, vocab)
-            #print("---------\n"*4)
-            return True
-
     node_to_clause = clause_set.node_to_clause_map()
+
     # Factorization
     if __debug__:
         if logger.isEnabledFor(logging.DEBUG):
             logger.debug(f"factorize {clause_set.lits.T.size(0)}")
-    
+
+    num_added_clauses = torch.zeros(1, dtype=torch.long, device=clause_set.device)
+
     fact_S, fact_T, f_idx1, _ = batched_collect_fact_subs(given_idx, clause_set)
+
     if fact_S is not None:
         
         # Compute the shift
@@ -727,7 +854,8 @@ def process_clause_batched (batch_size, clause_set, vocab, counter, bypass_size=
             
             if new_fact_set is not None:
                 new_fact_set = easy_subsumption(new_fact_set, clause_set)
-
+                num_added_clauses += new_fact_set.clause_sizes.size(0)
+                
                 if __debug__:
                     if logger.isEnabledFor(logging.INFO) and new_fact_set.num_clauses > 0:
                         logger.info("= = = = = = = = = = = =")
@@ -737,7 +865,7 @@ def process_clause_batched (batch_size, clause_set, vocab, counter, bypass_size=
                 
                 if new_fact_set.num_clauses > 0:
                     clause_set = ClauseSet.concat(clause_set, new_fact_set)
-    
+                    
     node_to_clause = clause_set.node_to_clause_map()
     # Resolution
     if __debug__:
@@ -762,6 +890,7 @@ def process_clause_batched (batch_size, clause_set, vocab, counter, bypass_size=
             
             if new_clause is not None:
                 new_clause = easy_subsumption(new_clause, clause_set)
+                num_added_clauses += new_clause.clause_sizes.size(0)
                 
                 if __debug__:
                     if logger.isEnabledFor(logging.INFO) and new_clause.num_clauses > 0:
@@ -772,7 +901,8 @@ def process_clause_batched (batch_size, clause_set, vocab, counter, bypass_size=
                 
                 if new_clause.num_clauses > 0:
                     clause_set = ClauseSet.concat(clause_set, new_clause)
-                    
+
+    clause_set.clauses_per_step = torch.concat([clause_set.clauses_per_step, num_added_clauses])
 
     clause_set.status[given_idx] = ClauseSet.PROCESSED
     
@@ -785,8 +915,10 @@ def process_clause_batched (batch_size, clause_set, vocab, counter, bypass_size=
 
     return clause_set
 
-def saturate_batched(batch_size, clause_set, vocab, bypass_size=None, steps=1000):
+def saturate_batched(batch_size, clause_set:ClauseSet, vocab, bypass_size=None, steps=1000):
+
     anti_idx = extract_given_clauses(clause_set, clause_set.clause_sizes.size(0), invert=True)
+
     if anti_idx is not None:
         clause_set.status[anti_idx] = ClauseSet.PROCESSED
 
@@ -795,30 +927,39 @@ def saturate_batched(batch_size, clause_set, vocab, bypass_size=None, steps=1000
     step_counter = 0
     
     while True:
-        res = process_clause_batched (batch_size, clause_set, vocab, step_counter, bypass_size=bypass_size)
-        step_counter += 1
-        
-        if res is True:
-            if __debug__:
-                if logger.isEnabledFor(logging.INFO):
-                    logger.info(f"\nCompleted: Contradiction found in {step_counter} steps.")
-            return clause_set 
-        if step_counter > steps:
-            if __debug__:
-                if logger.isEnabledFor(logging.INFO):
-                    logger.info(f"\nCompleted: Stopped after {step_counter} steps (Step limit reached).")
-                    log_first_clauses(500, clause_set, vocab, filter=True)
-            return clause_set 
-        if res is False:
+        given_idx = extract_given_clauses(clause_set, batch_size)
+
+        # If the unprocessed pool is empty we saturated the search space.
+        if given_idx is None:
             if __debug__:
                 if logger.isEnabledFor(logging.INFO):
                     logger.info(f"\nCompleted: Satisfiable (Search space exhausted in {step_counter} steps).")
                     log_first_clauses(500, clause_set, vocab, filter=True)
-            return clause_set  
-        else:
-            clause_set = res
-            if False and (clause_set.clause_sizes == 0).any():
-                if __debug__:
-                    if logger.isEnabledFor(logging.INFO):
-                        logger.info(f"\nCompleted: Contradiction derived and appended in {step_counter} steps.")
-                return clause_set
+            return clause_set
+
+        # Proceed to pick clauses to resolve
+        res = process_clause_batched (given_idx, clause_set, vocab, bypass_size=bypass_size)
+        step_counter += 1
+
+        # If we generated the empty clause : torch.tensor([]) we have found a contradiciton. 
+        empty_mask = res.clause_sizes == 0
+        if empty_mask.any():
+            empty_idx = torch.nonzero(empty_mask)[0].item()
+            print("\n" + "=" * 40)
+            print(f"Contradiction derived at Clause {empty_idx}")
+            print("=" * 40)
+            print_proof_trace(res, empty_idx, vocab)
+            print("---------\n"*4)
+            return res
+        
+        # We exceeded the number of steps. 
+        if step_counter > steps:
+            if __debug__:
+                if logger.isEnabledFor(logging.INFO):
+                    logger.info(f"\nCompleted: Stopped after {step_counter} steps (Step limit reached).")
+                    log_first_clauses(500, res, vocab, filter=True)
+            return res 
+        
+        # We didn't didn't prove SAT or UNSAT and we are within the step limits. 
+        # So we run loop agin on the new clause set. 
+        clause_set = res
